@@ -143,6 +143,11 @@ a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1.5px;text-
 .goles-total input{width:100%;max-width:84px;min-height:46px;margin-bottom:6px;padding:6px;text-align:center;font-size:20px;appearance:textfield;-moz-appearance:textfield}
 .goles-total input::-webkit-inner-spin-button{display:none}
 .goles-total small{display:block;font-size:13px;color:var(--hueso-2)}
+.visitas{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--hilo);font-weight:600}
+.visitas[hidden]{display:none}
+.visitas .digitos{display:inline-flex;gap:3px}
+.visitas .digitos i{min-width:1.15em;padding:3px 0 4px;text-align:center;font:700 23px/1.1 var(--titulo);font-variant-numeric:lining-nums tabular-nums;color:var(--oro-claro);background:#1A150C;border:1px solid var(--hilo);border-radius:4px}
+.visitas small{font-size:14px;font-weight:400;color:var(--hueso-2)}
 .lectura .cuando{font-weight:600;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .lectura .duelo{font:700 clamp(36px,2.9vw,43px)/1.02 var(--titulo);font-feature-settings:'lnum';text-wrap:balance;margin:12px 0 10px;color:var(--oro-claro)}
 .lectura .pasos{display:flex;gap:10px;margin-top:20px}
@@ -639,6 +644,7 @@ textarea.entrada{min-height:112px;resize:vertical;line-height:1.45}
         <p class="lema" id="lema"></p>
         <ul class="cuentas" id="cuentas" aria-label="Resumen del torneo"></ul>
         <dl class="goles-total" id="goles-total"></dl>
+        <p class="visitas" id="visitas" hidden></p>
       </div>
     </div>
   </section>
@@ -2855,6 +2861,24 @@ const musica = (() => {
   ['play', 'pause', 'ended'].forEach(t => document.addEventListener(t, e => ctx && e.target.tagName === 'VIDEO' && rige(), true));
   document.body.append(boton); rotula();
   return { estado: () => [ctx?.state, vol?.gain.value, quiere] };
+})();
+
+// Contador de visitantes: sólo cuenta en la página pública, una vez por aparato.
+// Lo lleva Abacus, un servicio gratuito externo. Si no responde, el contador no aparece.
+(async () => {
+  const caja = $('#visitas');
+  if (window.claude) { caja.replaceChildren('Visitantes', h('small', null, 'El número aparece en la página de internet.')); caja.hidden = false; return; }
+  if (location.protocol !== 'https:') return;
+  const base = 'https://abacus.jasoncameron.dev/', clave = '/amaesc-monarcas-fc/visitantes', marca = 'monarcas:visitante';
+  let conocido = false; try { conocido = !!localStorage.getItem(marca); } catch { /* sin memoria: cuenta como nuevo */ }
+  const pide = async que => { const r = await fetch(base + que + clave, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); return r.ok ? (await r.json()).value : null; };
+  try {
+    let n = conocido ? await pide('get') : null;
+    if (n === null) { n = await pide('hit'); if (n !== null) try { localStorage.setItem(marca, '1'); } catch { /* nada */ } }
+    if (!Number.isFinite(n) || n < 1) return;
+    caja.replaceChildren(h('span', { class: 'digitos', 'aria-hidden': 'true' }, [...String(n).padStart(5, '0')].map(c => h('i', null, c))), h('span', { class: 'vh' }, String(n)), n === 1 ? ' visitante' : ' visitantes');
+    caja.hidden = false;
+  } catch { /* sin conexión con el contador */ }
 })();
 
 (async () => {
